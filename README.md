@@ -17,7 +17,7 @@ The standalone server runs as a single Go executable. SQLite stores your writing
 - **Distribution** — Offer RSS and JSON Feed subscriptions, a read API, and optional delivery through Buffer or a webhook.
 - **Portability** — Back up the whole site or export your writing as Markdown and JSON with your media files.
 
-[First run](#first-run) · [Docker Compose](#docker-compose-optional) · [Maintenance](#maintenance) · [Build and test](#build-and-test) · [Security reports](SECURITY.md)
+[First run](#first-run) · [Docker Compose](#docker-compose-optional) · [Maintenance](#maintenance) · [Build and test](#build-and-test) · [Contributing](https://github.com/secondrealm/microblog/blob/main/CONTRIBUTING.md) · [Security reports](SECURITY.md)
 
 ## First run
 
