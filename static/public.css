@@ -28,6 +28,9 @@ main a:is(:hover, :focus-visible) { text-decoration-thickness: 2px; }
 .reading :is(h1,h2) { font: 600 clamp(1.25rem, 3vw, 1.6rem)/1.15 var(--font-serif); }
 .reading h3, .section { font: 600 clamp(1.125rem, 2.4vw, 1.25rem)/1.25 var(--font-serif); }
 .reading h4 { font: 600 1.0625rem/1.25 var(--font-serif); }
+.related-posts { margin-top: 1.5rem; }
+.related-posts ul { font-size: 1.0625rem; padding-inline-start: 1.5rem; }
+.related-posts li + li { margin-top: .75rem; }
 .site-title { font: inherit; }
 .site-header button:hover { background: transparent; }
 .site-header .logo { max-height: 3.5rem; display: block; }

@@ -222,6 +222,32 @@ func get(q queryer, cond string, args ...any) (Entry, error) {
 	}
 	return e, err
 }
+
+func (a *App) relatedPosts(e Entry) []Entry {
+	if e.Kind != "post" || e.Tags == "" {
+		return nil
+	}
+	rows, err := a.db.Query(`
+		SELECT p.slug, json_extract(p.content, '$.Title')
+		FROM entries AS p
+		JOIN json_each(?) AS tag
+		  ON instr(', ' || json_extract(p.content, '$.Tags') || ', ', ', ' || tag.value || ', ') > 0
+		WHERE p.published = 1 AND p.kind = 'post' AND p.id <> ?
+		GROUP BY p.id
+		ORDER BY count(*) DESC, p.stamp DESC, p.id DESC
+		LIMIT 5`, encode(e.Labels()), e.ID)
+	check(err)
+	defer rows.Close()
+	var posts []Entry
+	for rows.Next() {
+		post := Entry{Kind: "post"}
+		check(rows.Scan(&post.Slug, &post.Title))
+		posts = append(posts, post)
+	}
+	check(rows.Err())
+	return posts
+}
+
 func (a *App) list(kind, tag, search, cursor, status string, size int) ([]Entry, string) {
 	sqlText := "SELECT content FROM entries WHERE 1=1"
 	var args []any

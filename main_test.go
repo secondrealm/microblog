@@ -466,3 +466,43 @@ func TestPublishedTags(t *testing.T) {
 	_, counts := a.tagList(false)
 	require(t, counts["secret"] == 1 && counts["art"] == 3, "admin tags missing")
 }
+
+func TestRelatedPosts(t *testing.T) {
+	a := testApp(t)
+	h := a.routes("")
+	page := func(path string) string {
+		t.Helper()
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		require(t, w.Code == 200, path, w.Code)
+		return w.Body.String()
+	}
+	save := func(kind, title, tags, action string) Entry {
+		e := Entry{Kind: kind, Title: title, Tags: tags, Description: "Summary", Body: "Text"}
+		check(a.save(&e, action, nil, defaults()))
+		return e
+	}
+	current := save("post", "Current", "art, music", "publish")
+	save("post", "Unrelated", "artist", "publish")
+	save("post", "Draft", "music, art", "draft")
+	note := save("note", "", "art, music", "publish")
+	for _, path := range []string{current.Path(), note.Path(), "/blog"} {
+		require(t, !strings.Contains(page(path), "You might also like"), path)
+	}
+
+	save("post", "Best match", "music, art", "publish")
+	for _, title := range []string{"First", "Second", "Third", "Fourth", "Fifth"} {
+		save("post", title, "art", "publish")
+	}
+	html := page(current.Path())
+	_, afterTags, ok := strings.Cut(html, "#music</a>")
+	require(t, ok && strings.Contains(afterTags, "<hr>"), "missing divider after tags")
+	_, related, ok := strings.Cut(afterTags, "You might also like")
+	require(t, ok, "missing related posts")
+	list, _, _ := strings.Cut(related, "</ul>")
+	require(t, strings.Count(list, "<li>") == 5, list)
+	for _, title := range []string{"Best match", "Fifth", "Fourth", "Third", "Second"} {
+		_, list, ok = strings.Cut(list, `<li><a href="/p/`+slug(title)+`">`+title+`</a></li>`)
+		require(t, ok, title, related)
+	}
+}

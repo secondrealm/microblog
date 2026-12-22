@@ -58,6 +58,15 @@
 <article>{{template "meta" .}}<div class="reading">{{if .E.Title}}<h2>{{.E.Title}}</h2>{{end}}{{markdown .E.Body}}</div>
 {{with .E.Preview}}{{template "link-card" .}}{{end}}
 <div class="profile-links">{{range .E.Labels}}<a class="profile-link" href="/tags/{{.}}">#{{.}}</a>{{end}}</div></article>
+{{with .RelatedPosts}}
+<section class="related-posts" aria-labelledby="related-posts">
+<hr>
+<h2 class="section" id="related-posts">You might also like</h2>
+<ul>
+{{range .}}<li><a href="{{.Path}}">{{.Title}}</a></li>{{end}}
+</ul>
+</section>
+{{end}}
 {{else if eq .Mode "missing"}}<h2 class="brand">Page unavailable</h2><a href="/blog">Return to feed</a>
 {{else}}
 <div class="row wrap blog-heading">

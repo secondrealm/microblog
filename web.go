@@ -28,6 +28,7 @@ import (
 )
 
 type Page struct {
+	RelatedPosts                                                                 []Entry
 	Today                                                                        string
 	RankedTags                                                                   []string
 	TagCounts                                                                    map[string]int
@@ -357,6 +358,7 @@ func (a *App) public(w http.ResponseWriter, r *http.Request, p Page) {
 			p.Title = "Note · " + e.Date(p.S.Zone)
 			p.Description = viewsExcerpt(e.Body)
 		}
+		p.RelatedPosts = a.relatedPosts(e)
 		p.Mode = "detail"
 		render(w, "layout", p, 200)
 		return
