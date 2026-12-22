@@ -1,23 +1,39 @@
-# Microblog Starter
+# Microblog
 
-A single-author blog in one Go executable. Markdown, site settings, search, delivery jobs and password hashes live in SQLite. Images live alongside the database. No hosted service or build tool is required to publish.
+Microblog is a self-hosted blog for one writer. Publish short notes and longer Markdown posts from the same browser editor. Readers see the full text of each note and a short description of each article in one chronological feed.
+
+The standalone server runs as a single Go executable. SQLite stores your writing, settings, and search index. Images live beside the database in your data directory.
+
+<p>
+  <img src="docs/desktop.png" width="71%" alt="Field Notes on desktop in light mode, with notes and an article in the same feed">
+  <img src="docs/mobile.png" width="25%" alt="The same fictional blog on a phone in dark mode">
+</p>
+
+## Features
+
+- **Writing** — Autosave drafts, preview Markdown, add images and link cards, and backdate entries.
+- **Reading** — Browse notes and posts separately, search the full text, or explore tags and monthly archives.
+- **Customization** — Set your wordmark, fonts, colors, footer links, and custom CSS. Readers can switch between light and dark themes.
+- **Distribution** — Offer RSS and JSON Feed subscriptions, a read API, and optional delivery through Buffer or a webhook.
+- **Portability** — Back up the whole site or export your writing as Markdown and JSON with your media files.
+
+[First run](#first-run) · [Docker Compose](#docker-compose-optional) · [Maintenance](#maintenance) · [Build and test](#build-and-test) · [Security reports](SECURITY.md)
 
 ## First run
 
-Install Go 1.27.5 or later, then build from the repository root. For Docker, see the Compose instructions below.
+To build from source, install Go 1.27.5 or later and run these commands from the repository root. If you already have an extracted Linux binary, skip the build command.
 
 ```sh
 go build -o microblog .
 ./microblog
 ```
 
-Open [first-time setup](http://localhost:8080/admin/setup). In a second terminal in the same directory, read the one-time token.
+1. Open [first-time setup](http://localhost:8080/admin/setup).
+2. In a second terminal, run `cat data/setup-token` from the same directory. Enter the token and choose a password of at least 12 characters.
+3. Go to [Writing](http://localhost:8080/admin) and choose **New note** or **New post**. Publish your entry and visit [your blog](http://localhost:8080/blog).
+4. In **Settings**, customize the site name, bio, logo, favicon, and footer links.
 
-```sh
-cat data/setup-token
-```
-
-Choose a password of at least 12 characters. The private token expires after 30 minutes. Restart an uninitialized server to replace it. Setup closes permanently upon success. Go to [Writing](http://localhost:8080/admin) and choose New note or New post. In Settings, customize the site name, bio, logo, favicon and footer links. The public [blog](http://localhost:8080/blog) starts empty. Stop with Control-C. Restarting signs you out.
+The setup token expires after 30 minutes. Restart an uninitialized server to generate a new one. Setup closes after you create your password. Press Control-C to stop the server. Restarting signs you out.
 
 For a persistent service, run as a dedicated user with a private writable data directory on local persistent storage. Use a single process per directory. All commands accept the data flag **before** the command name.
 
@@ -131,13 +147,11 @@ npm test
 
 The browser suite runs a copy of the binary in a new temporary directory, uses Chrome on macOS and Chromium on Linux, and prints the directory containing test screenshots. No API keys are required. The standalone server runs without Node.js. The GitHub Actions workflow tests, builds and archives Linux amd64 and arm64 binaries without publishing a release.
 
-See LICENSE for the MIT application license and NOTICE and licenses/ for the bundled assets and dependency notices.
+See [LICENSE](LICENSE) for the MIT application license and [NOTICE](NOTICE) for design and asset credits. The `licenses/` directory contains third-party license terms.
 
 ## Vercel hosting
 
-For optional serverless hosting, import the repository into a new Vercel project and connect a dedicated private Blob store. It uses a private Vercel Blob store
-(BLOB_READ_WRITE_TOKEN) and an initial MICROBLOG_SETUP_TOKEN of at least 32
-random characters. Visit /admin/setup once to set a password. The setup endpoint
+For optional serverless hosting, import the repository into a new Vercel project and connect a dedicated private Blob store. Set `BLOB_READ_WRITE_TOKEN` for that store and generate at least 32 random characters for `MICROBLOG_SETUP_TOKEN`. Visit /admin/setup once to set a password. The setup endpoint
 closes after initialization. Preview deployments reject dynamic requests.
 
 Each request uses a fresh temporary directory. The function reads the SQLite
