@@ -1,0 +1,47 @@
+# Local tools and build output
+.tools/
+node_modules/
+microblog
+/microblog.exe
+dist/
+/bin/
+/public/
+.DS_Store
+
+# Runtime data, including custom data directories
+data/
+uploads/
+link-cache/
+config.json
+*.db*
+*.sqlite*
+*.before-*/
+/_before-*/
+*.log
+
+# Backups, exports and restored sites
+backup/
+backups/
+export/
+exports/
+site-backup*
+blog-backup*
+blog-export*
+restored-blog*/
+entries.json
+*.bak
+*.dump
+*.sql.gz
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+
+# Local environment, deployment credentials and setup secrets
+.vercel
+.env*
+setup-token*
+*.pem
+*.key
+*.p12
+*.pfx

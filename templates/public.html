@@ -1,0 +1,171 @@
+{{define "layout"}}<!doctype html>
+<html lang="en" data-theme="{{.S.Theme}}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{if .Title}}{{.Title}} · {{end}}{{.S.Name}}</title>
+<script src="/static/theme.js"></script>
+<link rel="stylesheet" href="/static/order.css">
+{{if not .Admin}}
+<link rel="stylesheet" href="/static/public.css">
+<link rel="stylesheet" href="/theme.css">
+<script defer src="/static/menu.js"></script>
+<link rel="canonical" href="{{.Canonical}}">
+<meta name="description" content="{{.Description}}">
+<meta name="twitter:title" content="{{if .Title}}{{.Title}}{{else}}{{.S.Name}}{{end}}"><meta name="twitter:description" content="{{.Description}}">
+<meta property="og:title" content="{{if .Title}}{{.Title}}{{else}}{{.S.Name}}{{end}}">
+<meta property="og:url" content="{{.Canonical}}"><meta property="og:type" content="{{if eq .Mode "detail"}}article{{else}}website{{end}}">
+<meta property="og:description" content="{{.Description}}">
+{{if eq .Mode "detail"}}<meta name="author" content="{{.S.Name}}">
+<meta property="article:published_time" content="{{.E.PublishedISO}}">{{end}}
+<meta name="twitter:card" content="summary">
+{{if .S.Logo}}
+<meta property="og:image" content="{{.S.Base}}/media/{{.S.Logo}}">
+<meta name="twitter:image" content="{{.S.Base}}/media/{{.S.Logo}}">
+{{end}}
+<link rel="alternate" type="application/rss+xml" title="All entries" href="/feed.xml">
+<link rel="alternate" type="application/rss+xml" title="Notes" href="/notes/feed.xml">
+<link rel="alternate" type="application/rss+xml" title="Posts" href="/posts/feed.xml">
+<link rel="alternate" type="application/feed+json" title="JSON Feed" href="/feed.json">
+{{end}}
+{{if .S.Favicon}}<link rel="icon" href="/media/{{.S.Favicon}}">{{end}}
+<script defer src="/static/app.js"></script>
+</head>
+<body id="top">
+{{if .Admin}}{{template "admin" .}}{{else}}
+  <header class="site-header">
+    <div class="container nav">
+      <h1 class="site-title"><a href="/blog">{{if .S.Logo}}<img class="logo" src="/media/{{.S.Logo}}" alt="{{.S.Name}}">{{else}}{{.S.Name}}{{end}}</a></h1>
+      <button hidden id="nav-toggle" class="nav-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="primary-navigation">
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-menu nav-toggle-menu"> <path d="M4 5h16"></path><path d="M4 12h16"></path><path d="M4 19h16"></path>  </svg>
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-x nav-toggle-close"> <path d="M18 6 6 18"></path><path d="m6 6 12 12"></path>  </svg>
+      </button>
+      <nav id="primary-navigation" class="nav-links" aria-label="Primary navigation">
+        <a href="/blog" {{if eq .Mode "blog"}}aria-current="page"{{end}}>Writing</a>
+        <a href="/search" {{if eq .Mode "search"}}aria-current="page"{{end}}>Search</a>
+        <div class="display-controls">
+          <button hidden id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle color theme">
+            <span class="icon-light"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler icons-tabler-outline icon-tabler-sun"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg></span>
+            <span class="icon-dark"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler icons-tabler-outline icon-tabler-moon"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454l0 .008" /></svg></span>
+          </button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+<main>
+{{if eq .Mode "detail"}}
+<a class="back" href="/blog">← Return to feed</a>
+<article>{{template "meta" .}}<div class="reading">{{if .E.Title}}<h2>{{.E.Title}}</h2>{{end}}{{markdown .E.Body}}</div>
+{{with .E.Preview}}{{template "link-card" .}}{{end}}
+<div class="profile-links">{{range .E.Labels}}<a class="profile-link" href="/tags/{{.}}">#{{.}}</a>{{end}}</div></article>
+{{else if eq .Mode "missing"}}<h2 class="brand">Page unavailable</h2><a href="/blog">Return to feed</a>
+{{else}}
+<div class="row wrap blog-heading">
+<h2 class="brand">{{if eq .Mode "archive"}}Writing - Archive{{else if eq .Mode "tag"}}Writing - Tags{{else}}{{.Title}}{{end}}</h2>
+{{if .S.RSS}}<a class="icon" aria-label="RSS feed" href="/feed.xml"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="19" r="1"/><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/></svg></a>{{end}}
+{{if .CSRF}}
+<nav class="row right wrap" aria-label="Admin">
+<a class="profile-link" href="/admin">Admin</a>
+<a class="profile-link" href="/admin/edit?kind=note">+ New note</a>
+<a class="profile-link" href="/admin/edit?kind=post">+ New post</a>
+</nav>
+{{end}}
+</div>
+<nav class="row tabs" aria-label="Feeds"><a class="profile-link" {{if eq .Mode "blog"}}aria-current="page"{{end}} href="/blog">All</a>
+<a class="profile-link" {{if eq .Mode "notes"}}aria-current="page"{{end}} href="/notes">Notes</a>
+<a class="profile-link" {{if eq .Mode "posts"}}aria-current="page"{{end}} href="/posts">Posts</a>
+<a class="profile-link" {{if eq .Mode "archive"}}aria-current="page"{{end}} href="/archive">Archive</a>
+<a class="profile-link" {{if eq .Mode "tags"}}aria-current="page"{{else if eq .Mode "tag"}}aria-current="true"{{end}} href="/tags">Tags</a>
+<a class="icon right" aria-label="Search" href="/search"><svg class="line-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></a></nav><hr>
+{{if eq .Mode "search"}}<form class="row search"><input type="search" aria-label="Search published entries" placeholder="Search notes and posts" name="q" value="{{.Query}}" required><button>Search</button></form>
+{{else if eq .Mode "tag"}}<h3 class="section">{{.Title}}</h3>{{end}}
+{{if eq .Mode "tags"}}
+{{if .Tags}}
+<div class="tag-index">
+<small id="tag-total">{{len .Tags}} tags</small>
+<section id="public-tags" class="tag-editorial" aria-label="Tags">
+{{range .Tags}}
+<a class="profile-link" href="/tags/{{.}}"><span>{{$.TagName .}}</span><small>{{index $.TagCounts .}}</small></a>
+{{end}}
+</section></div>
+
+{{else}}<p class="empty">No tags yet.</p>{{end}}
+{{else}}
+<div id="feed">{{if eq .Mode "archive"}}
+{{$year:=""}}
+{{range .Months}}
+{{if ne $year .Year}}<h3 class="section archive-year">{{.Year}}</h3>{{$year = .Year}}{{end}}
+{{$open:=eq $.OpenMonth .Key}}
+<div class="archive-month">
+<a class="month-toggle" href="/archive/{{.Year}}/{{slice .Key 5}}" aria-expanded="{{$open}}" aria-controls="month-{{.Key}}">{{.Label}}<small>{{.Count}}</small></a>
+<div class="month-feed" id="month-{{.Key}}" {{if not $open}}hidden{{end}}>{{if $open}}{{template "batch" $}}{{end}}</div>
+</div>
+{{else}}<p class="empty">No entries yet.</p>{{end}}
+{{else}}{{template "batch" .}}{{end}}</div>
+<p id="loading" role="status"></p>{{end}}
+{{end}}</main>
+  <footer>
+    {{if .S.Links}}<hr><h2>Links</h2>
+    <ul class="profile-links" role="list">
+      {{range .S.Links}}{{if .Visible}}
+      <li><a class="profile-link" href="{{.URL}}"{{if ne .Icon "mail"}} target="_blank" rel="noopener"{{end}}>{{if .Icon}}<svg aria-hidden="true" class="line-icon"><use href="/static/icons.svg#{{.Icon}}"></use></svg>{{end}}{{.Label}}</a></li>
+      {{end}}{{end}}
+    </ul>{{end}}
+    <hr>
+    <p>
+      {{.S.Name}}
+      <a href="#top">Back to top ↑</a>
+    </p>
+  </footer>
+{{end}}
+<div id="feedback" role="status"></div>
+</body></html>{{end}}
+
+{{define "meta"}}<div class="row meta">
+<a class="permalink" href="{{.E.Path}}">{{.E.Date .S.Zone}} · {{.E.Type}}</a>
+{{template "actions" (.Actions .E)}}</div>{{end}}
+{{define "actions"}}
+<div hidden class="actions right" data-url="{{.Path}}">
+<button type="button" class="icon trigger" aria-label="More actions for {{.Kind}}" aria-expanded="false" aria-controls="actions-{{.ID}}" title="More actions"><svg aria-hidden="true" class="line-icon" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="4" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="20" cy="12" r="2.2"/></g></svg></button>
+<div hidden class="action-list" id="actions-{{.ID}}" role="group" aria-label="Entry actions">
+<button type="button" class="share">Share</button>
+<button type="button" class="copy-link">Copy link</button>
+{{if .CSRF}}
+<hr>
+<a href="/admin/edit?id={{.ID}}">Edit</a>
+<form method="post" action="/admin/save">
+{{template "csrf" .}}
+<input type="hidden" name="id" value="{{.ID}}">
+<input type="hidden" name="modified" value="{{.Modified}}">
+<input type="hidden" name="from" value="entry">
+<button class="delete" name="action" value="delete">Delete</button>
+</form>
+{{end}}
+</div>
+</div>
+{{end}}
+
+{{define "batch"}}
+{{range .Cards}}
+<article class="entry" id="entry-{{.ID}}" data-path="{{.Path}}">
+<div class="row meta"><a class="permalink" aria-label="Open {{.Type}} from {{.Date $.S.Zone}} · {{excerpt (plain .Full)}}" href="{{.Path}}">{{.Date $.S.Zone}} · {{.Type}}</a>{{template "actions" ($.Actions .Entry)}}</div>
+{{if and (eq .Kind "post") .Title}}<h2 class="entry-title" hidden><a class="permalink" href="{{.Path}}">{{.Title}}</a></h2>{{end}}
+{{if .Short}}<div class="reading short" hidden>{{.Short}}</div>{{end}}
+<div class="reading full" id="text-{{.ID}}">{{.Full}}</div>
+{{if .Short}}<button hidden class="expand" aria-controls="text-{{.ID}}" aria-expanded="false">Show more</button>{{end}}
+{{with .Preview}}{{template "link-card" .}}{{end}}
+</article><hr>
+{{else}}{{if or (ne .Mode "search") .Query}}<p class="empty">{{if .Query}}No matching entries.{{else}}No entries yet.{{end}}</p>{{end}}{{end}}
+{{if .Next}}<a class="next" href="{{.Next}}">Load more</a>{{else if and .Cards (ne .Mode "archive")}}<p class="empty">End of feed</p>{{end}}
+{{end}}
+
+{{define "link-card"}}
+<a class="link-card" href="{{.URL}}" rel="noopener noreferrer" target="_blank">
+{{if .Image}}<img src="/media/{{.Image}}" alt="" loading="lazy">{{end}}
+<span class="link-info">
+<small>{{.Domain}} ↗</small>
+<strong>{{.Title}}</strong>
+{{if .Description}}<span>{{.Description}}</span>{{end}}
+</span>
+</a>
+{{end}}

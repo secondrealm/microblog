@@ -1,0 +1,37 @@
+name: Build and test
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          test -z "$(gofmt -l *.go)"
+          go vet ./...
+          go test -race ./...
+          go build -trimpath -o microblog .
+          npm ci
+          npx playwright install --with-deps chromium
+          npm test
+      - name: Container persistence
+        run: |
+          docker compose up --build -d
+          curl --retry 15 --retry-connrefused -fsS http://localhost:8080/health
+          docker compose restart
+          curl --retry 15 --retry-connrefused -fsS http://localhost:8080/blog >/dev/null
+          docker compose down -v
+      - run: ./scripts/package.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-release
+          path: |
+            dist/*.tar.gz
+            dist/SHA256SUMS

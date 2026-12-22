@@ -1,0 +1,17 @@
+*
+!api/
+!api/**
+!scripts/
+!scripts/vercel.sh
+!*.go
+!go.mod
+!go.sum
+!migrations/
+!migrations/**
+!static/
+!static/**
+!templates/
+!templates/**
+!package.json
+!package-lock.json
+!vercel.json

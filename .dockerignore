@@ -1,0 +1,10 @@
+*
+!*.go
+!go.mod
+!go.sum
+!templates/
+!static/
+!migrations/
+!LICENSE
+!licenses/
+!NOTICE

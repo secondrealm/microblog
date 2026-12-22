@@ -1,0 +1,128 @@
+{{define "csrf"}}<input type="hidden" name="csrf" value="{{.CSRF}}">{{end}}
+{{define "admin"}}
+<header class="intro"><div class="intro-heading"><h1><a href="/blog">{{.S.Name}}</a></h1><a class="back" href="/blog">View blog ↗</a></div>
+{{if ne .Mode "login"}}<nav class="profile-links" aria-label="Admin"><a class="profile-link" href="/admin">Writing</a><a class="profile-link" href="/admin/media">Media</a><a class="profile-link" href="/admin/settings">Settings</a>
+<form class="right" method="post" action="/admin/logout">{{template "csrf" .}}<button class="profile-link">Sign out</button></form></nav>{{end}}</header><hr>
+<main class="admin">
+<h2 class="brand">{{.Title}}</h2>
+<p role="status" id="status">{{.Message}}</p>
+{{if eq .Mode "login"}}
+<form class="stack" method="post">{{template "csrf" .}}
+{{if not .Ready}}<label>One-time setup token<input name="token" autocomplete="off" required></label>{{end}}
+<label>Password · at least 12 characters<input type="password" name="password" minlength="12" maxlength="1024" autocomplete="{{if .Ready}}current-password{{else}}new-password{{end}}" required></label>
+<button class="primary">{{if .Ready}}Sign in{{else}}Set up blog{{end}}</button></form>
+{{else if eq .Mode "admin"}}
+<div class="row"><a class="primary" href="/admin/edit?kind=note">+ New note</a><a class="secondary" href="/admin/edit?kind=post">+ New post</a></div>
+<form class="search row">{{if .Tag}}<input type="hidden" name="tag" value="{{.Tag}}">{{end}}<input type="search" name="q" aria-label="Search writing" value="{{.Query}}" placeholder="Search writing"><select aria-label="Status" name="status"><option value="all">All</option><option value="draft" {{if eq .Filter "draft"}}selected{{end}}>Drafts</option><option value="published" {{if eq .Filter "published"}}selected{{end}}>Published</option></select><button>Filter</button></form>
+{{if .Tag}}<a class="profile-link selected-tag" href="/admin?q={{.Query}}&amp;status={{.Filter}}" aria-label="Clear tag filter #{{.Tag}}">#{{.Tag}} ×</a>{{end}}
+{{if .Tags}}
+<details class="tag-picker">
+<summary>Filter by tag <small>({{len .Tags}})</small></summary>
+<div class="row tag-search" hidden><input type="search" id="tag-filter" aria-label="Filter tags" placeholder="Find a tag"><small role="status" id="tag-total"></small></div>
+<nav class="tag-index" aria-label="Tags"><section class="profile-links">
+{{range .RankedTags}}<a class="profile-link" {{if eq . $.Tag}}aria-current="true"{{end}} href="/admin?tag={{.}}&amp;q={{$.Query}}&amp;status={{$.Filter}}"><span>#{{.}}</span><small>{{index $.TagCounts .}}</small></a>{{end}}
+</section></nav>
+<p class="empty" id="no-tags" hidden>No matching tags.</p>
+</details>{{end}}
+{{if .Tags}}<details class="manage"><summary>Manage tags</summary>
+<form class="stack" method="post" action="/admin/tags">{{template "csrf" .}}
+<label>Existing tag<select name="old">{{range .Tags}}<option {{if eq . $.Tag}}selected{{end}}>{{.}}</option>{{end}}</select></label>
+<label>New name · leave empty to remove from all entries<input name="new"></label>
+<button data-confirm="Apply this tag change across all drafts and published entries?">Apply change</button></form></details>{{end}}
+{{range .Cards}}<a class="item" href="/admin/edit?id={{.ID}}"><span class="meta">{{.Type}} · {{if .Live}}{{.Date $.S.Zone}}{{else}}Draft{{end}}</span>
+<p>{{if .Title}}{{.Title}}{{else if .Body}}{{excerpt .Body}}{{else}}Untitled draft{{end}}</p></a>
+{{else}}<p class="empty">No entries here yet.</p>{{end}}
+{{if .Next}}<a href="{{.Next}}">Next page →</a>{{end}}
+{{else if eq .Mode "edit"}}
+<form id="editor" class="stack" action="/admin/save" method="post">{{template "csrf" .}}
+<input type="hidden" name="kind" value="{{.E.Kind}}"><input type="hidden" name="id" value="{{.E.ID}}"><input type="hidden" name="modified" value="{{.E.Modified}}">
+{{if eq .E.Kind "post"}}<label>Title<input name="title" value="{{.E.Title}}"></label><label>Social description · shown in the feed<textarea rows="3" name="description">{{.E.Description}}</textarea></label>{{end}}
+<div>
+<div class="row bar" hidden><button type="button" data-wrap="**"><strong>B</strong></button><button type="button" data-wrap="*"><em>I</em></button><button type="button" data-wrap="`">Code</button><button type="button" data-wrap="[">Link</button><button type="button" id="previewButton" class="right">Preview</button></div>
+<textarea id="body" name="body" aria-label="Markdown body" rows="{{if eq .E.Kind "note"}}7{{else}}16{{end}}" placeholder="Write in Markdown…" autofocus>{{.E.Body}}</textarea>
+<div id="preview" class="reading" hidden></div><small id="counter"></small>
+<input type="hidden" name="hiddenURL" value="{{.E.HiddenURL}}">
+<div id="link-preview" aria-live="polite">{{template "preview-control" .}}</div>
+</div>
+<div>
+<label for="publish-date">Publication date</label>
+<input id="publish-date" type="date" name="publishDate" value="{{.E.PublishDate}}" max="{{.Today}}" aria-describedby="date-help">
+<small id="date-help">{{if .E.Published}}Changing the date keeps the same link and won’t reshare this {{.E.Kind}}.{{else}}Leave blank to use the day you publish, or choose a past date.{{end}} Time zone: {{.S.Zone}}.</small>
+</div>
+<div class="row wrap">{{if .E.Live}}<button class="primary" name="action" value="update">Update</button><a href="{{.E.Path}}">View published {{.E.Kind}}</a>{{else}}<button class="primary" name="action" value="publish">Publish</button><button name="action" value="draft">Save draft</button>{{end}}</div>
+<details><summary>Insert an image</summary><div class="gallery">{{range .Media}}<button type="button" data-image="{{.Name}}" data-alt="{{.Alt}}"><img src="/media/{{.Name}}" alt="{{.Alt}}"></button>{{end}}</div>
+<p><a href="/admin/media" target="_blank">Media library ↗</a></p>
+<div class="stack" id="inline" hidden><input type="file" aria-label="Image" accept="image/png,image/jpeg"><input aria-label="Alt text" placeholder="Alt text"><button type="button">Upload and insert</button></div></details>
+<label>Tags · comma separated<input name="tags" value="{{.E.Tags}}"></label>
+{{if eq .E.Kind "post"}}<label>Permalink slug<input name="slug" value="{{.E.Slug}}" placeholder="Generated automatically" {{if .E.Published}}readonly{{end}}></label>{{end}}
+{{if .E.Number}}<small>Permanent link · /{{.E.Number}}</small>{{end}}
+{{if not .E.Published}}<details><summary>Syndication · first publication only</summary>
+<div class="stack"><label>Social copy override<textarea name="social" rows="3">{{.E.Social}}</textarea></label>
+{{if .S.X}}<label><input type="checkbox" name="dest" value="x" {{if .E.Selected "x"}}checked{{end}}> Buffer · X</label>{{end}}
+{{if .S.Substack}}<label><input type="checkbox" name="dest" value="substack" {{if .E.Selected "substack"}}checked{{end}}> Buffer · Substack Notes</label>{{end}}
+{{if .S.Webhook}}<label><input type="checkbox" name="dest" value="webhook" {{if .E.Selected "webhook"}}checked{{end}}> Signed webhook</label>{{end}}
+<a href="/admin/settings#integrations">Configure destinations</a></div></details>
+{{else}}<input type="hidden" name="social" value="{{.E.Social}}">{{end}}
+<div class="row" id="destructive" {{if not .E.ID}}hidden{{end}}>{{if .E.Live}}<button name="action" value="unpublish">Unpublish</button>{{end}}<button class="right" name="action" value="delete" data-confirm="Permanently delete this entry?">Delete</button></div>
+</form>
+{{else if eq .Mode "media"}}
+<form class="stack" enctype="multipart/form-data" method="post">{{template "csrf" .}}<label>JPEG or PNG · 10 MiB maximum<input type="file" name="image" accept="image/png,image/jpeg" required></label><label>Alt text<input name="alt" required></label><button class="primary">Upload image</button></form>
+{{range .Media}}<form method="post" class="stack item">{{template "csrf" $}}<input type="hidden" name="name" value="{{.Name}}"><img class="thumbnail" src="/media/{{.Name}}" alt="{{.Alt}}"><label>Alt text for new insertions<input name="alt" value="{{.Alt}}"></label><code>![{{.Alt}}](/media/{{.Name}})</code><div class="row"><button>Save</button><button class="right" name="action" value="delete" data-confirm="Delete image?">Delete</button></div></form>{{end}}
+{{else}}{{template "settings" .}}{{end}}</main>{{end}}
+
+{{define "link"}}<div class="linkrow">
+<input name="label" aria-label="Label" placeholder="Label" value="{{.Label}}"><input name="url" aria-label="Destination" placeholder="/archive or https://…" value="{{.URL}}">
+<select name="icon" aria-label="Icon"><option value="">No icon</option><option {{if eq .Icon "palette"}}selected{{end}}>palette</option><option {{if eq .Icon "code-xml"}}selected{{end}}>code-xml</option><option {{if eq .Icon "briefcase-business"}}selected{{end}}>briefcase-business</option><option {{if eq .Icon "at-sign"}}selected{{end}}>at-sign</option><option {{if eq .Icon "mail"}}selected{{end}}>mail</option></select>
+<select name="visible" aria-label="Visibility"><option value="yes">Visible</option><option value="no" {{if and .Label (not .Visible)}}selected{{end}}>Hidden</option></select>
+<button type="button" class="up" aria-label="Move link up">↑</button><button type="button" class="delete-link" hidden>Delete</button></div>{{end}}
+
+{{define "settings"}}
+<nav class="profile-links" aria-label="Settings sections"><a class="profile-link" href="#security">Change password</a><a class="profile-link" href="#integrations">Syndication</a></nav>
+<form method="post" class="stack">{{template "csrf" .}}
+<label>Site name<input name="name" value="{{.S.Name}}" required></label>
+<label>Biography<textarea name="bio" rows="3">{{.S.Bio}}</textarea></label>
+<label>Base URL<input name="base" {{if .BaseLocked}}readonly title="Configured by the server"{{end}} type="url" value="{{.S.Base}}" required></label>
+<label>Time zone<input name="zone" value="{{.S.Zone}}" required></label>
+<label>Wordmark<select name="logo"><option value="">Site name</option>{{range .Media}}<option value="{{.Name}}" {{if eq $.S.Logo .Name}}selected{{end}}>{{.Alt}}</option>{{end}}</select></label>
+<label>Favicon<select name="favicon"><option value="">None</option>{{range .Media}}<option value="{{.Name}}" {{if eq $.S.Favicon .Name}}selected{{end}}>{{.Alt}}</option>{{end}}</select></label>
+<h3>Profile links</h3><small>Use ↑ to reorder. Save settings to apply changes. <noscript>Clear a label to delete its link.</noscript></small>
+<div id="links">{{range .S.Links}}{{template "link" .}}{{end}}{{template "link" .Blank}}</div><button type="button" id="addLink">Add another link</button>
+<h3>Appearance</h3>
+<label>Default appearance<select name="theme"><option>system</option><option {{if eq .S.Theme "light"}}selected{{end}}>light</option><option {{if eq .S.Theme "dark"}}selected{{end}}>dark</option></select></label>
+<label>Reading font<select name="font"><option>Roboto</option><option {{if eq .S.Font "Rokkitt"}}selected{{end}}>Rokkitt</option><option {{if eq .S.Font "system-ui"}}selected{{end}}>system-ui</option></select></label>
+<div class="row"><label>Light text<input type="color" name="light" value="{{.S.Light}}"></label><label>Dark text<input type="color" name="dark" value="{{.S.Dark}}"></label></div>
+<label>Custom CSS<textarea name="css" rows="4">{{.S.CSS}}</textarea></label>
+<label>Feed preview characters<input name="limit" type="number" required min="1" max="100000" value="{{.S.Limit}}"></label>
+<label><input type="checkbox" name="rss" {{if .S.RSS}}checked{{end}}> Show RSS in header</label>
+<h3 id="integrations">Syndication</h3><small>Leave blank to disable. Configure BUFFER_TOKEN and WEBHOOK_SECRET on the server. Keep secrets out of these fields.</small>
+<label>Buffer X channel ID<input name="x" value="{{.S.X}}"></label><label>Buffer Substack Notes channel ID<input name="substack" value="{{.S.Substack}}"></label>
+<label>Webhook URL<input type="url" name="webhook" value="{{.S.Webhook}}"></label>
+<button class="primary">Save settings</button></form>
+<hr>
+<section id="security" aria-labelledby="security-title">
+<h3 class="section" id="security-title">Security</h3>
+{{with .SecurityMessage}}<p role="status"><strong>{{.}}</strong></p>{{end}}
+<form method="post" class="stack" action="/admin/password">{{template "csrf" .}}
+<label>Current password<input type="password" name="current" autocomplete="current-password" required></label>
+<label>New password<input type="password" name="newPassword" autocomplete="new-password" minlength="12" maxlength="1024" aria-describedby="password-help" required></label>
+<small id="password-help">Use at least 12 characters. Changing your password signs you out on other devices.</small>
+<label>Confirm new password<input type="password" name="confirmPassword" autocomplete="new-password" minlength="12" maxlength="1024" required></label>
+<button class="primary">Update password</button>
+</form>
+</section>
+<hr>
+<h3 class="section">Recent deliveries</h3>
+{{range .Jobs}}<form method="post" action="/admin/retry" class="item">{{template "csrf" $}}<input type="hidden" name="event" value="{{.Event}}"><a href="/admin/edit?id={{.Entry}}">#{{.Entry}}</a> · {{.Dest}} · {{.Status}} · {{.Attempts}} attempts
+{{if or (eq .Status "failed") (eq .Status "needs review")}}<button data-confirm="Verify the destination has not received this event before retrying. Continue?">Retry</button>{{end}}<p><small>{{.Event}}</small></p></form>{{else}}<p>No deliveries yet.</p>{{end}}
+{{end}}
+
+{{define "preview-control"}}{{if .PreviewURL}}
+<div class="preview-control" data-url="{{.PreviewURL}}">
+{{if eq .E.HiddenURL .PreviewURL}}
+<div class="row"><small>Preview removed. The link stays in your text.</small><button class="right" type="button" data-preview="restore">Undo</button></div>
+{{else if .E.Preview}}
+{{template "link-card" .E.Preview}}
+<button type="button" data-preview="remove">Remove preview</button>
+{{else}}<small>Link preview unavailable. The link will still work.</small>{{end}}
+</div>
+{{end}}{{end}}

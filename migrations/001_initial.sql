@@ -1,0 +1,7 @@
+-- +goose Up
+CREATE TABLE settings(id INTEGER PRIMARY KEY CHECK(id=1), config TEXT NOT NULL, password TEXT NOT NULL);
+CREATE TABLE entries(id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, slug TEXT NOT NULL, published INTEGER NOT NULL, stamp INTEGER NOT NULL, content TEXT NOT NULL, UNIQUE(kind,slug));
+CREATE INDEX timeline ON entries(published,stamp DESC,id DESC);
+CREATE VIRTUAL TABLE search USING fts5(title,body,description,tags);
+CREATE TABLE media(name TEXT PRIMARY KEY,alt TEXT NOT NULL);
+CREATE TABLE jobs(event TEXT PRIMARY KEY, entry INTEGER REFERENCES entries ON DELETE CASCADE, dest TEXT NOT NULL, payload TEXT NOT NULL, status TEXT NOT NULL, attempts INTEGER DEFAULT 0, due INTEGER DEFAULT 0, UNIQUE(entry,dest));
